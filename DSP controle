@@ -1,0 +1,230 @@
+#include <stdio.h>
+
+// Structure : regroupe toutes les informations d'un serveur
+struct Serveur {
+    int id;
+    int cpu;
+    int ramTotal;
+    int ramLibre;
+    int actif; // 1 = actif, 0 = arrete
+};
+
+// Affiche les informations d'un serveur
+void rapportMonitorServeur(struct Serveur serveur) {
+
+    printf("============ SERVEUR %d ==============\n", serveur.id);
+    printf("CPU utilise : %d %%\n", serveur.cpu);
+    printf("RAM totale : %d Mo\n", serveur.ramTotal);
+    printf("RAM libre : %d Mo\n", serveur.ramLibre);
+
+    // Operateur ternaire : affiche l'etat du serveur
+    printf("Etat : %s\n", serveur.actif);
+if (serveur.actif == 1) {
+        printf("Etat : ACTIF\n");
+    }
+    else {
+        printf("Etat : ARRETE\n");
+    }
+    printf("=====================================\n\n");
+}
+
+// Affiche les cinq serveurs et les classe par categorie
+void rapportGeneral(struct Serveur serveurs[]) {
+
+    // Compteurs pour chaque categorie
+    int nbSains = 0, nbRisque = 0, nbSatures = 0, nbInactifs = 0;
+
+    // Tableaux qui stockent les identifiants des serveurs
+    int sains[5], risque[5], satures[5], inactifs[5];
+
+    // Parcours des cinq serveurs
+    for (int i = 0; i < 5; i++) {
+       //pour réutiliser le code d'affichage
+        rapportMonitorServeur(serveurs[i]);
+
+        // On verifie les categories dans l'ordre demande
+        if (serveurs[i].actif == 0) {
+
+            inactifs[nbInactifs] = serveurs[i].id;
+            nbInactifs++;
+
+        }
+        else if (serveurs[i].cpu >= 90 ||serveurs[i].ramLibre <= serveurs[i].ramTotal / 10) {
+
+            // Sature : CPU >= 90 % ou RAM libre <= 10 %
+            satures[nbSatures] = serveurs[i].id;
+            nbSatures++;
+
+        }
+        else if (serveurs[i].cpu >= 80 ||serveurs[i].ramLibre <= serveurs[i].ramTotal / 5) {
+
+            // A risque : CPU >= 80 % ou RAM libre <= 20 %
+            risque[nbRisque] = serveurs[i].id;
+            nbRisque++;
+
+        }
+        else {
+
+            // Si aucune condition precedente : serveur sain
+            sains[nbSains] = serveurs[i].id;
+            nbSains++;
+        }
+    }
+
+    // Affichage du bilan general
+    printf("========== RAPPORT GENERAL DSP ==========\n");
+
+    printf("Serveurs sains (%d) : ", nbSains);
+
+    for (int i = 0; i < nbSains; i++) {
+        printf("%d", sains[i]);
+
+       
+    }
+
+    printf("\n");
+
+    printf("Serveurs a risque (%d) : ", nbRisque);
+
+    for (int i = 0; i < nbRisque; i++) {
+        printf("%d", risque[i]);
+
+    }
+
+    printf("\n");
+
+    printf("Serveurs satures (%d) : ", nbSatures);
+
+    for (int i = 0; i < nbSatures; i++) {
+        printf("%d", satures[i]);
+
+      
+    }
+
+    printf("\n");
+
+    printf("Serveurs inactifs (%d) : ", nbInactifs);
+
+    for (int i = 0; i < nbInactifs; i++) {
+        printf("%d", inactifs[i]);
+
+    }
+
+    printf("\n");
+    printf("=========================================\n");
+}
+
+// Ajoute une tache si un serveur possede suffisamment de ressources
+int nouvelleTache(struct Serveur serveurs[], int cpuDemande, int ramDemandee) {
+
+    // -2 signifie que les ressources demandees sont invalides
+    if (cpuDemande < 0 || cpuDemande > 100 || ramDemandee <= 0) {
+        return -2;
+    }
+
+    printf("\nRecherche d'un serveur disponible...\n");
+
+    // On cherche le premier serveur disponible dans l'ordre du tableau
+    for (int i = 0; i < 5; i++) {
+
+        // On calcule les futures ressources sans encore modifier le serveur
+        int futurCpu = serveurs[i].cpu + cpuDemande;
+        int futureRamLibre = serveurs[i].ramLibre - ramDemandee;
+
+        // Le serveur doit rester actif, avec CPU < 90 % et RAM libre > 10 %
+        if (serveurs[i].actif == 1 && futurCpu < 90 &&futureRamLibre > serveurs[i].ramTotal / 10) {
+
+            // Affichage des ressources avant la modification
+            printf("Tache attribuee au serveur %d !\n", serveurs[i].id);
+
+            printf("AVANT : CPU %d %% | RAM libre %d Mo\n",serveurs[i].cpu, serveurs[i].ramLibre);
+
+            // Mise a jour definitive des ressources
+            serveurs[i].cpu = futurCpu;
+            serveurs[i].ramLibre = futureRamLibre;
+
+            // Affichage des ressources apres la modification
+            printf("APRES : CPU %d %% | RAM libre %d Mo\n",
+                   serveurs[i].cpu, serveurs[i].ramLibre);
+
+            return serveurs[i].id; // On renvoie l'ID du serveur choisi
+        }
+    }
+
+    // -1 signifie qu'aucun serveur ne peut accepter la tache
+    return -1;
+}
+
+
+
+    int main() {
+
+    struct Serveur serveurs[5] = {
+        {1, 35, 8000, 6000, 1},
+        {2, 80, 8000, 1500, 1},
+        {3, 95, 8000, 500, 1},
+        {4, 20, 8000, 7000, 1},
+        {5, 0, 8000, 8000, 0}
+    };
+
+    int choix = -1;
+
+    while (choix != 0) {
+
+        printf("\n=====================================\n");
+        printf("          DSP SERVER CONTROL\n");
+        printf("=====================================\n");
+        printf("1. Afficher un serveur\n");
+        printf("2. Rapport general des serveurs\n");
+        printf("3. Ajouter une nouvelle tache\n");
+        printf("0. Quitter\n");
+
+        printf("\nVotre choix : ");
+        scanf("%d", &choix);
+
+        if (choix == 1) {
+            int id;
+            printf("Numero du serveur (1 a 5) : ");
+            scanf("%d", &id);
+
+            if (id >= 1 && id <= 5) {
+                rapportMonitorServeur(serveurs[id - 1]);
+            }
+            else {
+                printf("Serveur invalide.\n");
+            }
+        }
+        else if (choix == 2) {
+            rapportGeneral(serveurs);
+        }
+        else if (choix == 3) {
+            int cpu, ram;
+            printf("CPU demande : ");
+            scanf("%d", &cpu);
+
+            printf("RAM demandee : ");
+            scanf("%d", &ram);
+
+            int resultat = nouvelleTache(serveurs, cpu, ram);
+
+            if (resultat == -2) {
+                printf("Demande invalide !\n");
+            }
+            else if (resultat == -1) {
+                printf("NOUVELLE TACHE BLOQUEE - saturation evitee !\n");
+                printf("AUCUN serveur n'a ete modifie.\n");
+            }
+            else {
+                printf("Tache attribuee au serveur %d !\n", resultat);
+            }
+        }
+        else if (choix == 0) {
+            printf("Fermeture de DSP SERVER CONTROL.\n");
+        }
+        else {
+            printf("Choix invalide ! Veuillez choisir entre 0 et 3.\n");
+        }
+    }
+
+    return 0;
+} 
